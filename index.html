@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>앙스타 가타카나 퀴즈</title>
+<meta name="claude:search" content="앙상블 스타즈!! 캐릭터 이름을 가타카나로 보여주고 한글 발음으로 맞히는 웹 퀴즈 게임입니다. 10문제씩 풀며 점수와 연속 정답을 기록합니다. 밤하늘 별빛 느낌의 어두운 배경에 큼직한 가타카나가 중심입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;900&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f2fb;--card:#fff;--ink:#1d1a33;--sub:#6b678a;--accent:#5b4bdb;--ok:#1a9d63;--ng:#d6344e;--line:#dedaf2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12102a;--card:#1c1940;--ink:#f1efff;--sub:#a29fc8;--accent:#9d8cff;--ok:#4fd29a;--ng:#ff6b85;--line:#34306a}}
+:root[data-theme="dark"]{--bg:#12102a;--card:#1c1940;--ink:#f1efff;--sub:#a29fc8;--accent:#9d8cff;--ok:#4fd29a;--ng:#ff6b85;--line:#34306a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:20px 16px 40px;min-height:100vh}
+h1{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:22px;margin:4px 0 2px}
+.sub{color:var(--sub);font-size:14px;margin:0 0 18px}
+.bar{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);margin-bottom:10px}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:16px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 16px;text-align:center}
+.kana{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:clamp(30px,9vw,44px);line-height:1.3;letter-spacing:.04em;word-break:keep-all;overflow-wrap:anywhere}
+.hint{min-height:22px;margin-top:12px;color:var(--sub);font-size:14px}
+input{width:100%;margin-top:16px;padding:14px;font-size:18px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font-family:inherit}
+input:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:8px;margin-top:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:13px;cursor:pointer;flex:1;background:var(--accent);color:#fff}
+select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 12px;margin-bottom:12px}
+button.ghost{background:transparent;color:var(--sub);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.fb{margin-top:14px;font-weight:700;min-height:48px}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--ng)}
+.fb small{display:block;color:var(--sub);font-weight:400;margin-top:2px}
+.big{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:56px;margin:6px 0}
+.opt{display:flex;gap:14px;justify-content:center;margin-top:16px;font-size:13px;color:var(--sub)}
+.opt label{display:flex;align-items:center;gap:6px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>앙스타 가타카나 퀴즈</h1>
+  <p class="sub">캐릭터 이름을 읽고 한글로 입력하세요.</p>
+
+  <section id="start" class="card">
+    <div class="kana" style="font-size:30px">アンサンブルスターズ!!</div>
+    <div class="opt"><label>문제 수 <select id="count"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="30">30</option><option value="all">전체</option></select></label><label>출제 <select id="mode"><option value="mix" selected>섞기</option><option value="full">풀네임만</option><option value="fam">성만</option><option value="giv">이름만</option></select></label></div>
+    <div class="row"><button id="go">시작</button></div>
+    <p class="sub" style="margin:14px 0 0" id="best"></p>
+  </section>
+
+  <section id="play" class="hide">
+    <div class="bar"><span id="num"></span><span id="score"></span></div>
+    <div class="prog"><i id="pg"></i></div>
+    <div class="card">
+      <div class="tag" id="tag"></div><div class="kana" id="kana"></div>
+      <div class="hint" id="hint"></div>
+      <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="한글로 입력" aria-label="정답 입력">
+      <div class="fb" id="fb" aria-live="polite"></div>
+      <div class="row">
+        <button class="ghost" id="hintBtn">힌트</button>
+        <button class="ghost" id="skip">모르겠어요</button>
+        <button id="ok">확인</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="card hide">
+    <div>결과</div>
+    <div class="big" id="final"></div>
+    <p class="sub" id="msg"></p>
+    <div class="row"><button id="again">다시 하기</button></div>
+  </section>
+</main>
+
+<script>
+const P=[["유우키 마코토", "ユウキ マコト"], ["히다카 호쿠토", "ヒダカ ホクト"], ["아케호시 스바루", "アケホシ スバル"], ["이사라 마오", "イサラ マオ"], ["텐쇼인 에이치", "テンショウイン エイチ"], ["히비키 와타루", "ヒビキ ワタル"], ["히메미야 토리", "ヒメミヤ トリ"], ["후시미 유즈루", "フシミ ユズル"], ["모리사와 치아키", "モリサワ チアキ"], ["신카이 카나타", "シンカイ カナタ"], ["나구모 테토라", "ナグモ テトラ"], ["타카미네 미도리", "タカミネ ミドリ"], ["센고쿠 시노부", "センゴク シノブ"], ["아마기 히이로", "アマギ ヒイロ"], ["시라토리 아이라", "シラトリ アイラ"], ["아야세 마요이", "アヤセ マヨイ"], ["카제하야 타츠미", "カゼハヤ タツミ"], ["란 나기사", "ラン ナギサ"], ["토모에 히요리", "トモエ ヒヨリ"], ["사에구사 이바라", "サエグサ イバラ"], ["사자나미 쥰", "サザナミ ジュン"], ["이츠키 슈", "イツキ シュウ"], ["카게히라 미카", "カゲヒラ ミカ"], ["아오이 히나타", "アオイ ヒナタ"], ["아오이 유우타", "アオイ ユウタ"], ["아마기 린네", "アマギ リンネ"], ["HiMERU", "ヒメル"], ["오우카와 코하쿠", "オウカワ コハク"], ["시이나 니키", "シイナ ニキ"], ["사쿠마 레이", "サクマ レイ"], ["하카제 카오루", "ハカゼ カオル"], ["오오가미 코가", "オオガミ コウガ"], ["오토가리 아도니스", "オトガリ アドニス"], ["마시로 토모야", "マシロ トモヤ"], ["니토 나즈나", "ニト ナズナ"], ["텐마 미츠루", "テンマ ミツル"], ["시노 하지메", "シノ ハジメ"], ["하스미 케이토", "ハスミ ケイト"], ["키류 쿠로", "キリュウ クロウ"], ["칸자키 소마", "カンザキ ソウマ"], ["타키 이부키", "タキ イブキ"], ["스오우 츠카사", "スオウ ツカサ"], ["츠키나가 레오", "ツキナガ レオ"], ["세나 이즈미", "セナ イズミ"], ["사쿠마 리츠", "サクマ リツ"], ["나루카미 아라시", "ナルカミ アラシ"], ["사카사키 나츠메", "サカサキ ナツメ"], ["아오바 츠무기", "アオバ ツムギ"], ["하루카와 소라", "ハルカワ ソラ"], ["미케지마 마다라", "ミケジマ マダラ"], ["에스", "エス"], ["칸나", "カンナ"], ["유메", "ユメ"], ["라이카", "ライカ"], ["하나무라 후유메", "ハナムラ フユメ"], ["코지카 쥬이스", "コジカ ジュイス"], ["마도카 노조미", "マドカ ノゾミ"], ["쿠온 마슈", "クオン マシュ"], ["츠즈라 치토세", "ツヅラ チトセ"], ["사가미 진", "サガミ ジン"], ["쿠누기 아키오미", "クヌギ アキオミ"], ["안즈", "アンズ"], ["나이스 아르네브 샌더", "ナイス・アルネブ・サンダー"], ["게이트키퍼", "ゲートキーパー"]];
+const Q=P.map(([ko,jp])=>{const t=ko.split(' ');const k=jp.search(/[ ・]/);return {jp:jp,full:ko,fam:t[0],giv:t.slice(1).join(' '),jf:k<0?jp:jp.slice(0,k),jg:k<0?'':jp.slice(k+1)}});
+const LAB={full:'풀네임',fam:'성만',giv:'이름만'};
+function mk(q){const m=$('mode').value;const av=q.giv?['full','fam','giv']:['full'];const mode=m==='mix'?av[Math.floor(Math.random()*av.length)]:(q.giv?m:'full');
+  return {...q,mode,ans:mode==='fam'?q.fam:mode==='giv'?q.giv:q.full,shown:mode==='fam'?q.jf:mode==='giv'?q.jg:q.jp}}
+
+// 한글 자모 분해 + 느슨한 비교
+const CH="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const LOOSE={"ㄲ":"ㄱ","ㅋ":"ㄱ","ㄸ":"ㄷ","ㅌ":"ㄷ","ㅃ":"ㅂ","ㅍ":"ㅂ","ㅆ":"ㅅ","ㅉ":"ㅈ","ㅊ":"ㅈ"};
+const VL={"ㅐ":"ㅔ","ㅒ":"ㅖ","ㅠ":"ㅜ"};
+function norm(s,loose){
+  s=s.replace(/[\s·・\-]/g,"");let o="";
+  for(const c of s){const n=c.charCodeAt(0)-0xAC00;
+    if(n>=0&&n<11172){let l=CH[Math.floor(n/588)]||"",v=String.fromCharCode(0x314F+Math.floor((n%588)/28)),f=n%28;
+      // 간단히: 음절 코드 그대로 쓰되 느슨 모드에서 초성/모음 치환
+      if(loose){const li=Math.floor(n/588);const lc="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[li];const vi=Math.floor((n%588)/28);const vc="ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"[vi];o+=(LOOSE[lc]||lc)+(VL[vc]||vc)+f}
+      else o+=c}
+    else o+=c}
+  return o;
+}
+const $=id=>document.getElementById(id);
+let order,i,score,streak,done,hinted,cur,best=0,N=10;
+const getN=()=>$("count").value==="all"?Q.length:+$("count").value;
+function showBest(){$("best").textContent=best?`최고 기록: ${best} / ${getN()}`:""}
+function loadBest(){try{best=+localStorage.getItem("enstars-best-"+getN())||0}catch(e){best=0}showBest()}
+loadBest();
+
+function start(){
+  order=[...Q].sort(()=>Math.random()-.5).slice(0,N=getN()).map(mk);i=0;score=0;streak=0;
+  $("start").classList.add("hide");$("end").classList.add("hide");$("play").classList.remove("hide");next();
+}
+function next(){
+  cur=order[i];done=false;hinted=0;
+  $("num").textContent=`${i+1} / ${N}`;$("score").textContent=`점수 ${score}${streak>1?` · ${streak}연속`:""}`;
+  $("pg").style.width=(i/N*100)+"%";
+  $("kana").textContent=cur.shown;$("tag").textContent=LAB[cur.mode];$("hint").textContent="";$("fb").textContent="";$("fb").className="fb";
+  $("ans").value="";$("ans").disabled=false;$("ok").textContent="확인";$("ans").focus();
+}
+function check(){
+  if(done){i++;i>=N?finish():next();return}
+  const v=$("ans").value.trim();if(!v)return;
+  const lo=false,n=norm(v,lo);
+  const ok=n===norm(cur.ans,lo);
+  reveal(ok);
+}
+function reveal(ok){
+  done=true;$("ans").disabled=true;
+  if(ok){score++;streak++}else streak=0;
+  $("fb").className="fb "+(ok?"ok":"ng");
+  $("fb").innerHTML=(ok?"정답!":"아쉬워요")+`<small>${cur.ans}</small>`;
+  $("score").textContent=`점수 ${score}${streak>1?` · ${streak}연속`:""}`;
+  $("ok").textContent=i>=N-1?"결과 보기":"다음";$("ok").focus();
+}
+function finish(){
+  $("play").classList.add("hide");$("end").classList.remove("hide");
+  $("final").textContent=score+" / "+N;
+  if(score>best){best=score;try{localStorage.setItem("enstars-best-"+N,best)}catch(e){}}
+  $("msg").textContent=score/N>=.9?"프로듀서 실격 아니죠, 완벽해요!":score/N>=.6?"꽤 잘 읽으시네요.":"조금만 더 연습하면 금방 늘어요.";
+  showBest();
+}
+$("count").onchange=loadBest;$("go").onclick=start;$("again").onclick=start;$("ok").onclick=check;
+$("skip").onclick=()=>{if(!done)reveal(false)};
+$("hintBtn").onclick=()=>{if(done)return;hinted++;
+  $("hint").textContent=hinted===1?`${cur.ans.replace(/ /g,"").length}글자`:`첫 글자: ${cur.ans[0]}…`};
+$("ans").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)check()});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&done&&!$("play").classList.contains("hide"))check()});
+</script>
+</body>
+</html>
